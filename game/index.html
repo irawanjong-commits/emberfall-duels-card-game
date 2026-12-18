@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Emberfall Duels</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Georgia,'Times New Roman',serif}
+body{background:radial-gradient(1200px 700px at 50% -10%,#5a2b18,#241118 55%,#120a10);color:#f3e2c7;min-height:100vh;overflow:hidden}
+#app{max-width:1280px;margin:0 auto;padding:14px 20px}
+h1{font-size:64px;letter-spacing:3px;color:#ffb347;text-shadow:0 0 30px #ff6a00,0 4px 0 #5a2400;text-align:center}
+.sub{text-align:center;color:#e8c9a0;font-size:19px;margin:8px 0 22px}
+.screen{display:none}.screen.on{display:block}
+.btn{background:linear-gradient(#ff9a3c,#c7510a);border:2px solid #ffd28a;color:#fff7e8;font-size:21px;padding:13px 42px;border-radius:12px;cursor:pointer;box-shadow:0 6px 20px #0009}
+.btn:hover{filter:brightness(1.15)}
+.center{text-align:center}
+.rules{max-width:760px;margin:26px auto;background:#00000055;border:1px solid #a86a35;border-radius:14px;padding:20px 28px;font-size:17px;line-height:1.55}
+.bar{display:flex;justify-content:space-between;align-items:center;background:#00000066;border:1px solid #a86a35;border-radius:12px;padding:8px 16px;margin-bottom:8px}
+.who{font-size:20px;font-weight:bold}.hp{font-size:24px;color:#ff8f7a}.energy{color:#7ad0ff;font-size:19px}
+.zone{min-height:158px;border:1px dashed #8a5a30;border-radius:14px;padding:10px;display:flex;gap:12px;align-items:center;background:#ffffff08}
+.zoneLabel{font-size:13px;letter-spacing:2px;color:#c99b66;text-transform:uppercase;margin:6px 2px 4px}
+.card{width:128px;height:176px;border-radius:12px;padding:8px;position:relative;cursor:pointer;flex:none;transition:transform .15s,box-shadow .15s;color:#2b1608;box-shadow:0 8px 18px #000a}
+.card:hover{transform:translateY(-8px)}
+.card.sel{outline:3px solid #ffe27a;transform:translateY(-10px)}
+.card.foe{cursor:default}.card.foe:hover{transform:none}
+.card.back{background:repeating-linear-gradient(45deg,#4a1f3d,#4a1f3d 10px,#5d2a4d 10px,#5d2a4d 20px);border:3px solid #c98ab0}
+.fire{background:linear-gradient(160deg,#ffd9a0,#ff8a4a 60%,#c7510a)}
+.water{background:linear-gradient(160deg,#cdefff,#5ab0e8 60%,#1d5f9e)}
+.earth{background:linear-gradient(160deg,#e8f5c8,#8fbf5a 60%,#3f7a2a)}
+.storm{background:linear-gradient(160deg,#f3e2ff,#b07ae8 60%,#5a2a9e)}
+.cost{position:absolute;top:6px;left:6px;background:#123a5e;color:#fff;width:30px;height:30px;border-radius:50%;text-align:center;line-height:30px;font-weight:bold;font-size:17px;border:2px solid #bfe6ff}
+.el{position:absolute;top:8px;right:9px;font-size:20px}
+.art{font-size:52px;text-align:center;margin-top:26px;text-shadow:0 3px 6px #0006}
+.name{font-weight:bold;font-size:15px;text-align:center;margin-top:2px}
+.text{font-size:12px;text-align:center;line-height:1.3;margin-top:3px;min-height:32px}
+.stats{position:absolute;bottom:7px;left:9px;right:9px;display:flex;justify-content:space-between;font-weight:bold;font-size:18px}
+.atk{color:#7a1d00}.def{color:#0d4d2a}
+.mini{width:104px;height:142px}.mini .art{font-size:36px;margin-top:18px}.mini .name{font-size:13px}.mini .text{font-size:11px;min-height:24px}
+#hand{display:flex;gap:12px;justify-content:center;min-height:190px;padding-top:8px}
+#mid{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+#log{font-size:16px;color:#ffd9a0;min-height:24px;text-align:center}
+#endBtn{font-size:18px;padding:10px 30px}
+.big{font-size:76px;text-align:center;margin-top:90px}
+.trophy{font-size:110px;text-align:center}
+kbd{background:#333;border-radius:4px;padding:1px 7px;color:#fff}
+</style></head><body><div id="app">
+<div id="title" class="screen">
+ <div style="height:36px"></div><h1>🔥 EMBERFALL DUELS 🔥</h1>
+ <p class="sub">A card duel against the Ash Warden — command elementals, spend ember, burn his banner down.</p>
+ <div class="center"><button class="btn" id="startBtn">⚔️ Begin the Duel</button></div>
+ <div class="rules"><b>How to play</b><br>
+ • You and the Ash Warden each start with <b>30 life</b>. Reduce him to 0 before he does the same to you.<br>
+ • Each turn your <b>ember</b> grows by 1 (max 10) and refills. Cards cost ember — the blue circle.<br>
+ • Click a card in your hand to summon a creature or cast a spell. Creatures rest the turn they arrive, then can attack.<br>
+ • Click one of your ready creatures, then click an enemy creature — or the Warden himself — to attack. Creatures deal their ⚔️ power to each other.<br>
+ • Keys: <kbd>1</kbd>–<kbd>7</kbd> play a card, <kbd>Space</kbd> end turn, <kbd>R</kbd> restart.</div>
+</div>
+<div id="game" class="screen">
+ <div class="bar"><span class="who">🧙 The Ash Warden</span><span id="foeInfo"></span><span class="hp" id="foeHp"></span></div>
+ <div class="zoneLabel">Warden's creatures</div><div class="zone" id="foeBoard"></div>
+ <div id="mid"><span id="turnInfo" style="font-size:18px"></span><span id="log"></span><button class="btn" id="endBtn">End Turn ⏭</button></div>
+ <div class="zoneLabel">Your creatures</div><div class="zone" id="myBoard"></div>
+ <div class="bar" style="margin-top:8px"><span class="who">🛡️ You, the Ember Caller</span><span class="energy" id="myEnergy"></span><span class="hp" id="myHp"></span></div>
+ <div id="hand"></div>
+</div>
+<div id="end" class="screen"><div class="trophy" id="endIcon"></div><h1 id="endTitle"></h1><p class="sub" id="endText"></p>
+ <div class="center"><button class="btn" onclick="start()">↻ Duel Again</button></div></div>
+</div>
+<script>
+const POOL=[
+ {n:'Cinder Imp',c:1,a:2,d:1,el:'fire',icon:'👺',t:'Fast and rude.'},
+ {n:'Ember Fox',c:2,a:3,d:2,el:'fire',icon:'🦊',t:'Its tail never cools.'},
+ {n:'Magma Golem',c:5,a:5,d:6,el:'fire',icon:'🌋',t:'Slow. Final.'},
+ {n:'Phoenix Herald',c:6,a:6,d:5,el:'fire',icon:'🦅',t:'Announces the dawn, loudly.'},
+ {n:'Tide Sprite',c:1,a:1,d:2,el:'water',icon:'🧚',t:'Draw a card when played.',fx:'draw'},
+ {n:'River Serpent',c:4,a:4,d:5,el:'water',icon:'🐍',t:'It remembers every flood.'},
+ {n:'Frost Leviathan',c:7,a:7,d:8,el:'water',icon:'🐋',t:'The deep, arriving.'},
+ {n:'Moss Cub',c:2,a:2,d:3,el:'earth',icon:'🐻',t:'Mostly moss, partly cub.'},
+ {n:'Stone Warden',c:4,a:3,d:7,el:'earth',icon:'🗿',t:'It has never blinked.'},
+ {n:'Elder Treant',c:6,a:5,d:9,el:'earth',icon:'🌳',t:'Heal 3 when played.',fx:'heal'},
+ {n:'Storm Djinn',c:5,a:6,d:4,el:'storm',icon:'🧞',t:'Wishes sold separately.'},
+ {n:'Spark Raven',c:3,a:4,d:2,el:'storm',icon:'🐦‍⬛',t:'Thunder follows it home.'},
+ {n:'Ember Bolt',c:2,el:'fire',icon:'☄️',t:'Deal 3 damage to the Warden.',spell:'bolt'},
+ {n:'Healing Rain',c:3,el:'water',icon:'🌧️',t:'Restore 6 life.',spell:'rain'},
+ {n:'Wildfire',c:5,el:'fire',icon:'🔥',t:'Deal 2 damage to all enemy creatures.',spell:'wild'},
+ {n:'Second Wind',c:2,el:'storm',icon:'💨',t:'Draw 2 cards.',spell:'wind'},
+];
+const EL={fire:'🔥',water:'💧',earth:'🌿',storm:'⚡'};
+let S=null,sel=null,uid=0;
+const $=id=>document.getElementById(id);
+function deck(){const d=[];for(let i=0;i<2;i++)for(const c of POOL)d.push({...c,id:++uid});return shuffle(d)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function show(id){for(const s of['title','game','end'])$(s).classList.toggle('on',s===id)}
+function start(){S={turn:1,myHp:30,foeHp:30,ember:1,maxEmber:1,myDeck:deck(),foeDeck:deck(),hand:[],foeHand:[],myBoard:[],foeBoard:[],over:false};
+ for(let i=0;i<5;i++){draw('me');draw('foe')}sel=null;show('game');log('Your move, Ember Caller.');render()}
+function draw(who){const d=who==='me'?S.myDeck:S.foeDeck,h=who==='me'?S.hand:S.foeHand;
+ if(!d.length){if(who==='me')S.myHp-=2;else S.foeHp-=2;return} if(h.length<8)h.push(d.pop())}
+function log(m){$('log').textContent=m}
+function cardHTML(c,mini,extra=''){return `<div class="card ${c.el} ${mini?'mini':''} ${extra}" data-id="${c.id}">
+ <div class="cost">${c.c}</div><div class="el">${EL[c.el]}</div><div class="art">${c.icon}</div>
+ <div class="name">${c.n}</div><div class="text">${c.t}</div>
+ ${c.a!==undefined?`<div class="stats"><span class="atk">⚔️ ${c.a}</span><span class="def">❤️ ${c.d}</span></div>`:''}</div>`}
+function render(){
+ $('foeHp').textContent='❤️ '+S.foeHp;$('myHp').textContent='❤️ '+S.myHp;
+ $('foeInfo').textContent=`🃏 ${S.foeHand.length} cards · deck ${S.foeDeck.length}`;
+ $('myEnergy').textContent='🔷 Ember '+S.ember+' / '+S.maxEmber+' · deck '+S.myDeck.length;
+ $('turnInfo').textContent='Turn '+S.turn;
+ $('foeBoard').innerHTML=S.foeBoard.map(c=>cardHTML(c,true,'foe')).join('')||'<span style="color:#8a6a4a">— empty —</span>';
+ $('myBoard').innerHTML=S.myBoard.map(c=>cardHTML(c,true,(sel===c.id?'sel ':'')+(c.ready?'':'foe'))).join('')||'<span style="color:#8a6a4a">— summon a creature —</span>';
+ $('hand').innerHTML=S.hand.map(c=>cardHTML(c,false)).join('');
+ document.querySelectorAll('#hand .card').forEach(el=>el.onclick=()=>playCard(+el.dataset.id));
+ document.querySelectorAll('#myBoard .card').forEach(el=>el.onclick=()=>pickAttacker(+el.dataset.id));
+ document.querySelectorAll('#foeBoard .card').forEach(el=>el.onclick=()=>attackTarget(+el.dataset.id));
+}
+function playCard(id){if(S.over)return;const i=S.hand.findIndex(c=>c.id===id);if(i<0)return;const c=S.hand[i];
+ if(c.c>S.ember){log('Not enough ember for '+c.n+'.');return}
+ if(!c.spell&&S.myBoard.length>=5){log('Your board is full (5).');return}
+ S.ember-=c.c;S.hand.splice(i,1);
+ if(c.spell){cast(c,'me')}else{c.ready=false;S.myBoard.push(c);if(c.fx==='draw')draw('me');if(c.fx==='heal')S.myHp=Math.min(30,S.myHp+3);log('You summon '+c.n+'.')}
+ beep(520);checkEnd();render()}
+function cast(c,who){const foe=who==='me';
+ if(c.spell==='bolt'){if(foe)S.foeHp-=3;else S.myHp-=3}
+ if(c.spell==='rain'){if(foe)S.myHp=Math.min(30,S.myHp+6);else S.foeHp=Math.min(30,S.foeHp+6)}
+ if(c.spell==='wind'){draw(who);draw(who)}
+ if(c.spell==='wild'){const b=foe?S.foeBoard:S.myBoard;b.forEach(x=>x.d-=2);clean()}
+ log((foe?'You cast ':'Warden casts ')+c.n+'.')}
+function clean(){S.myBoard=S.myBoard.filter(c=>c.d>0);S.foeBoard=S.foeBoard.filter(c=>c.d>0)}
+function pickAttacker(id){const c=S.myBoard.find(x=>x.id===id);if(!c||S.over)return;
+ if(!c.ready){log(c.n+' is resting this turn.');return}
+ sel=sel===id?null:id;log(sel?'Choose a target for '+c.n+' — an enemy creature, or click End Turn area… click the Warden bar to strike him.':'');render();
+ if(sel)$('foeHp').style.cursor='pointer'}
+document.querySelector('#game .bar').onclick=()=>{if(sel&&!S.over){const a=S.myBoard.find(x=>x.id===sel);if(a){a.ready=false;S.foeHp-=a.a;log(a.n+' strikes the Warden for '+a.a+'!');beep(220);sel=null;checkEnd();render()}}};
+function attackTarget(id){if(!sel||S.over)return;const a=S.myBoard.find(x=>x.id===sel),b=S.foeBoard.find(x=>x.id===id);if(!a||!b)return;
+ a.ready=false;b.d-=a.a;a.d-=b.a;log(a.n+' ⚔️ '+b.n+' — both take damage.');beep(180);sel=null;clean();checkEnd();render()}
+function endTurn(){if(S.over)return;sel=null;log('The Ash Warden broods…');render();setTimeout(foeTurn,650)}
+function foeTurn(){S.maxEmber=Math.min(10,S.maxEmber+1);let ember=S.maxEmber;draw('foe');
+ S.foeBoard.forEach(c=>c.ready=true);
+ // play cards greedily, biggest first
+ let played=true;
+ while(played){played=false;const opts=S.foeHand.filter(c=>c.c<=ember&&(!c.spell?S.foeBoard.length<5:true)).sort((x,y)=>y.c-x.c);
+  if(opts.length){const c=opts[0];ember-=c.c;S.foeHand.splice(S.foeHand.indexOf(c),1);
+   if(c.spell)cast(c,'foe');else{c.ready=false;S.foeBoard.push(c);if(c.fx==='draw')draw('foe');if(c.fx==='heal')S.foeHp=Math.min(30,S.foeHp+3);log('Warden summons '+c.n+'.')}
+   played=true}}
+ // attack: trade into weak creatures, else face
+ for(const a of S.foeBoard.filter(c=>c.ready)){a.ready=false;
+  const kill=S.myBoard.filter(m=>m.d<=a.a).sort((x,y)=>y.a-x.a)[0];
+  if(kill&&Math.random()<0.75){kill.d-=a.a;a.d-=kill.a;log(a.n+' ⚔️ your '+kill.n+'.')}
+  else{S.myHp-=a.a;log(a.n+' hits you for '+a.a+'!')}}
+ clean();checkEnd();if(S.over){render();return}
+ S.turn++;S.maxEmber=Math.min(10,S.turn);S.ember=S.maxEmber;draw('me');S.myBoard.forEach(c=>c.ready=true);
+ log('Turn '+S.turn+' — your move.');render()}
+function checkEnd(){if(S.foeHp<=0||S.myHp<=0){S.over=true;const win=S.foeHp<=0;
+ $('endIcon').textContent=win?'🏆':'💀';$('endTitle').textContent=win?'VICTORY!':'DEFEAT';
+ $('endText').textContent=win?`The Ash Warden's banner burns. You win on turn ${S.turn} with ${S.myHp} life to spare.`:`The Warden stands over the ashes on turn ${S.turn}. Shuffle up and duel again.`;
+ setTimeout(()=>show('end'),700)}}
+let AC=null;function beep(f){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.06;o.connect(g).connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.18);o.stop(AC.currentTime+.2)}catch(e){}}
+$('startBtn').onclick=start;$('endBtn').onclick=endTurn;
+document.addEventListener('keydown',e=>{if(!$('game').classList.contains('on'))return;
+ if(e.key>='1'&&e.key<='8'){const c=S.hand[+e.key-1];if(c)playCard(c.id)}
+ if(e.key===' '){e.preventDefault();endTurn()} if(e.key==='r'||e.key==='R')start()});
+// screenshot staging
+const q=new URLSearchParams(location.search),shot=q.get('shot');
+if(shot==='play'||shot==='win'||shot==='loss'){start();
+ S.turn=6;S.maxEmber=6;S.ember=4;S.myHp=shot==='loss'?0:24;S.foeHp=shot==='win'?0:19;
+ S.myBoard=[{...POOL[1],id:901,ready:true},{...POOL[8],id:902,ready:true},{...POOL[11],id:903,ready:false}];
+ S.foeBoard=[{...POOL[5],id:904,ready:true},{...POOL[0],id:905,ready:true}];
+ S.hand=[{...POOL[2],id:906},{...POOL[12],id:907},{...POOL[9],id:908},{...POOL[15],id:909}];
+ sel=901;log('Ember Fox is ready — choose its target!');render();
+ if(shot!=='play')checkEnd();
+}else show('title');
+</script></body></html>
